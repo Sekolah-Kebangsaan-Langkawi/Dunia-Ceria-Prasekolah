@@ -40,6 +40,7 @@ h1,h2,h3{margin:.3em 0}
 .btn.g{background:var(--c3)}.btn.b{background:var(--c4)}.btn.y{background:var(--c2);color:#5a4300}.btn.p{background:var(--c5)}.btn.w{background:#fff;color:var(--ink);border:3px solid #dfe6ff}
 .card{background:#fff;border-radius:var(--r);padding:10px 6px;text-align:center;box-shadow:var(--sh);border:3px solid #eef2ff;min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .card:active,.card.on{transform:translateY(4px);box-shadow:none;border-color:var(--c2);background:#fffbe6}
+.card.on{animation:pop .5s ease}.card.on>*:first-child{display:inline-block;animation:wob .5s ease}@keyframes wob{25%{transform:rotate(-14deg) scale(1.25)}50%{transform:rotate(12deg) scale(1.25)}75%{transform:rotate(-6deg) scale(1.1)}}#skt{position:fixed;left:10px;right:10px;bottom:14px;z-index:99;background:#14257a;color:#fff;border-radius:14px;padding:10px 14px;font:700 14px/1.35 system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35);text-align:center}
 .card .e{font-size:46px;line-height:1.1}.card .t{font-weight:800;font-size:20px}.card .s{font-size:14px;opacity:.75;line-height:1.15}
 .card .t.ar{font-size:34px}
 .q{font-size:26px;font-weight:800;text-align:center;margin:8px 0}
@@ -149,7 +150,7 @@ function say(text,lang='ms',cb){
   const now=Date.now();if(text===_last&&now-_lt<500&&!cb)return;_last=text;_lt=now;
   clearInterval(_tmr);try{speechSynthesis.cancel()}catch(e){}const tk=++_sk;try{if(_au)_au.pause()}catch(e){}if(playRec(text,cb))return;
   if(!S.d.settings.voice||!('speechSynthesis' in window)){cb&&setTimeout(cb,Math.min(4000,text.length*70));return}
-  setTimeout(()=>{if(tk!==_sk)return;try{const u=new SpeechSynthesisUtterance(lang==='en'?text:msText(text));u.lang=lang==='en'?'en-GB':'ms-MY';const v=pickV(lang);if(lang!=='en'&&!v){S.noMs=1;const b=document.getElementById('nov');if(b)b.style.display='block';return}if(v){u.voice=v;u.lang=v.lang}u.rate=S.d.settings.rate;u.pitch=1;if(cb){u.onend=cb;u.onerror=cb}speechSynthesis.speak(u)}catch(e){cb&&cb()}},90)
+  setTimeout(()=>{if(tk!==_sk)return;try{const u=new SpeechSynthesisUtterance(lang==='en'?text:msText(text));u.lang=lang==='en'?'en-GB':'ms-MY';const v=pickV(lang);if(lang!=='en'&&!v){S.noMs=1;const b=document.getElementById('nov');if(b)b.style.display='block';else{let k=document.getElementById('skt');if(!k){k=document.createElement('div');k.id='skt';document.body.appendChild(k)}k.textContent='🔇 Suara Melayu belum ada pada telefon ini. Minta cikgu rakam suara, atau pasang suara Melayu di Tetapan > Text-to-speech.';k.style.display='block';clearTimeout(k._t);k._t=setTimeout(()=>k.style.display='none',5000)}return}if(v){u.voice=v;u.lang=v.lang}u.rate=S.d.settings.rate;u.pitch=1;if(cb){u.onend=cb;u.onerror=cb}speechSynthesis.speak(u)}catch(e){cb&&cb()}},90)
 }
 function hush(){_sk++;try{if(_au)_au.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}clearInterval(_tmr)}
 /* ---- bunyi kesan (WebAudio) ---- */
