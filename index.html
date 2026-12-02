@@ -130,6 +130,7 @@ const PORTAL_URL='https://sekolah-kebangsaan-langkawi.github.io/LAMAN-PEMBELAJAR
 const KEY='pra_kp26_v1';
 const S={d:{avatar:'🦌',stars:0,prog:{},badges:[],weather:{},gallery:[],read:{},settings:{voice:true,music:true,rate:0.85}}};
 try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x){S.d=Object.assign(S.d,x);S.d.settings=Object.assign({voice:true,music:true,rate:0.85},x.settings||{})}}catch(e){}
+if(!S.d.settings.mset){S.d.settings.music=true;S.d.settings.mset=1}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S.d))}catch(e){}}
 /* ---- suara ---- */
 let VO=[];function loadV(){try{VO=speechSynthesis.getVoices()}catch(e){}}
@@ -173,8 +174,8 @@ function music(on){clearTimeout(_mus);_mus=null;if(!on)return;const a=ac();if(!a
   _mus=setTimeout(tick,60)};
  _mus=setTimeout(tick,0)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(_mus);_mus=null}else if(S.d.settings.music&&_mst)music(true)});
-function startMusicOnce(){if(_mst)return;_mst=1;if(S.d.settings.music)music(true)}
-['pointerdown','keydown'].forEach(e=>document.addEventListener(e,startMusicOnce,{once:true,passive:true}));
+function startMusicOnce(){const a=ac();if(!a||a.state!=='running'&&!_mst&&false)return;if(_mst&&_mus)return;_mst=1;if(S.d.settings.music)music(true)}
+['pointerdown','touchend','click','keydown'].forEach(e=>document.addEventListener(e,startMusicOnce,{passive:true}));
 function confetti(n=26){const c=document.createElement('div');c.className='conf';c.innerHTML=Array.from({length:n},()=>`<i style="left:${Math.random()*100}%;animation-delay:${Math.random()*.6}s">${rnd(['⭐','🎉','🌟','✨','🎈','💛'])}</i>`).join('');document.body.appendChild(c);setTimeout(()=>c.remove(),3200)}
 /* ---- kemajuan ---- */
 function addStars(n){S.d.stars+=n;checkBadges();save();const e=$('#starN');if(e)e.textContent=S.d.stars}
@@ -759,11 +760,11 @@ function tpLabel(avg,n){if(!n)return['—','belum bermula'];if(avg>=80)return['T
 function drawer(){let d=$('#dw');if(!d){d=document.createElement('div');d.id='dw';d.className='drawer';document.body.appendChild(d);d.onclick=e=>{if(e.target===d)d.classList.remove('on')}}
  const st=S.d.settings;d.innerHTML=`<div class="pn"><h2>☰ Menu</h2>${[['#/','🏠','Laman Utama'],['#/analisis','📊','Analisis Saya'],['#/ibu','👨‍👩‍👧','Ibu Bapa & Guru'],['#/rakam','🎙️','Rakam Suara Cikgu']].map(([h,e,t])=>`<button class="mi" data-go="${h}">${e} ${t}</button>`).join('')}<hr><b>⚙️ Tetapan</b><div class="tab tgl"><button id="tv" class="${st.voice?'on':''}">🔊 Suara ${st.voice?'ON':'OFF'}</button><button id="tm" class="${st.music?'on':''}">🎵 Muzik ${st.music?'ON':'OFF'}</button></div><div class="tab tgl">${[['.7','🐢 Perlahan'],['.85','🙂 Biasa'],['1','🐇 Laju']].map(([v,t])=>`<button data-r="${v}" class="${+v===+st.rate?'on':''}">${t}</button>`).join('')}</div><hr><b>🗣️ Suara Melayu</b><p style="font-size:14px;margin:4px 0">${vInfo()}</p><select id="vs" style="font:inherit;font-size:16px;padding:6px;width:100%;border:3px solid #1a0638;border-radius:12px"><option value="">Auto (pilih suara Melayu)</option>${VO.filter(v=>/^(ms|id)/i.test(v.lang.replace('_','-'))).map(v=>`<option value="${v.name}" ${st.vname===v.name?'selected':''}>${v.name} (${v.lang})</option>`).join('')}</select><div class="row" style="margin-top:6px"><button class="btn b" id="vt" style="padding:6px 14px">🔊 Uji suara</button></div><hr><a class="mi" style="display:flex;gap:10px;padding:12px;font-weight:800;font-size:20px;text-decoration:none;color:inherit" href="${PORTAL_URL}" target="_top">🚪 Keluar ke Portal OBOR</a></div>`;
  $$('[data-go]',d).forEach(b=>b.onclick=()=>{d.classList.remove('on');sfx.tap();nav(b.dataset.go)});
- $('#tv',d).onclick=()=>{st.voice=!st.voice;if(!st.voice)hush();save();drawer();d.classList.add('on');syncHdr()};$('#tm',d).onclick=()=>{st.music=!st.music;music(st.music);save();drawer();d.classList.add('on')};
+ $('#tv',d).onclick=()=>{st.voice=!st.voice;if(!st.voice)hush();save();drawer();d.classList.add('on');syncHdr()};$('#tm',d).onclick=()=>{st.music=!st.music;st.mset=1;_mst=1;music(st.music);save();syncHdr();drawer();d.classList.add('on')};
  $('#vs',d).onchange=e=>{st.vname=e.target.value;save();drawer();d.classList.add('on')};$('#vt',d).onclick=()=>say('Selamat pagi. a untuk ayam. b untuk bola.');
  $$('[data-r]',d).forEach(b=>b.onclick=()=>{st.rate=+b.dataset.r;save();drawer();d.classList.add('on');say('Kelajuan suara ditukar')});d.classList.add('on')}
 function vInfo(){loadV();const v=pickV('ms');if(!v)return 'Tiada suara Melayu pada peranti ini. Peranti akan guna suara lalai. Pasang suara Melayu di Tetapan telefon (Text-to-speech) atau guna rakaman suara cikgu.';return 'Suara digunakan: '+v.name+' ('+v.lang+')'+(/^id/i.test(v.lang.replace('_','-'))?' — ini suara Indonesia':'')}
-function syncHdr(){const v=$('#hv');if(v)v.textContent=S.d.settings.voice?'🔊':'🔇'}
+function syncHdr(){const v=$('#hv');if(v)v.textContent=S.d.settings.voice?'🔊':'🔇';const u=$('#hmu');if(u){u.textContent=S.d.settings.music?'🎵':'🔕'}}
 const MS=['Selamat datang! Mari belajar sambil bermain.','Hari ini nak belajar apa?','Awak pandai! Jom teruskan.'];
 function home(){setTitle('Dunia Ceria Prasekolah');const app=$('#app');const last=S.d.last&&TM[S.d.last];const pend=T.filter(t=>!done(t.id));const sug=pend.length?shuf(pend).slice(0,3):shuf(T).slice(0,3);
  app.innerHTML=`<div class="hero"><div class="mascot" id="mc">${S.d.avatar}</div><div class="bubble">${rnd(MS)}<small>Kurikulum Prasekolah KP2027 · SK Langkawi</small></div></div>
@@ -790,8 +791,8 @@ function ibu(){setTitle('Ibu Bapa & Guru');const app=$('#app');
 function route(){hush();const h=location.hash||'#/';const m=h.match(/^#\/(b|t)\/(.+)$/);
  if(m&&m[1]==='b')bidangPage(m[2]);else if(m){S.d.last=m[2];save();topicPage(m[2])}else if(h==='#/analisis')analisis();else if(h==='#/ibu')ibu();else if(h==='#/rakam')studio();else home();
  const s=$('#starN');if(s)s.textContent=S.d.stars}
-function boot(){document.body.insertAdjacentHTML('afterbegin','<header id="hdr"><button class="hb" id="hm" aria-label="Menu">☰</button><div class="ttl">Dunia Ceria Prasekolah</div><button class="hb" id="hv" aria-label="Suara">🔊</button><div class="stars">⭐ <span id="starN">0</span></div></header><main id="app"></main>');
- $('#hm').onclick=()=>{sfx.tap();drawer()};$('#hv').onclick=()=>{S.d.settings.voice=!S.d.settings.voice;if(!S.d.settings.voice)hush();save();syncHdr()};syncHdr();
+function boot(){document.body.insertAdjacentHTML('afterbegin','<header id="hdr"><button class="hb" id="hm" aria-label="Menu">☰</button><div class="ttl">Dunia Ceria Prasekolah</div><button class="hb" id="hmu" aria-label="Muzik">🎵</button><button class="hb" id="hv" aria-label="Suara">🔊</button><div class="stars">⭐ <span id="starN">0</span></div></header><main id="app"></main>');
+ $('#hm').onclick=()=>{sfx.tap();drawer()};$('#hv').onclick=()=>{S.d.settings.voice=!S.d.settings.voice;if(!S.d.settings.voice)hush();save();syncHdr()};syncHdr();$('#hmu').onclick=()=>{const st=S.d.settings;st.music=!st.music;st.mset=1;_mst=1;music(st.music);save();syncHdr()};
  window.addEventListener('hashchange',route);route()}
 document.addEventListener('DOMContentLoaded',()=>{boot();loadVoices()});
 </script></body></html>
