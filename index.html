@@ -167,7 +167,7 @@ let _sk=0,_last='',_lt=0;
 let _tmr=null;
 /* ---- suara rakaman guru (didahulukan sebelum suara komputer) ---- */
 const REC={};let _au=null;const rkey=t=>String(t).replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim().toLowerCase();
-function playRec(text,cb){const u=REC[rkey(text)];if(!u||!S.d.settings.voice||S.d.settings.recOn!==true)return false;try{if(_au)_au.pause();_au=new Audio(u);_au.onended=()=>cb&&cb();_au.onerror=()=>cb&&cb();_au.play().catch(()=>cb&&cb());return true}catch(e){return false}}
+function playRec(text,cb,force){const u=REC[rkey(text)];if(!u||!S.d.settings.voice||(S.d.settings.recOn!==true&&!force))return false;try{if(_au)_au.pause();_au=new Audio(u);_au.onended=()=>cb&&cb();_au.onerror=()=>cb&&cb();_au.play().catch(()=>cb&&cb());return true}catch(e){return false}}
 function say(text,lang='ms',cb){
   const now=Date.now();if(text===_last&&now-_lt<500&&!cb)return;_last=text;_lt=now;
   clearInterval(_tmr);try{speechSynthesis.cancel()}catch(e){}const tk=++_sk;try{if(_au)_au.pause()}catch(e){}if(playRec(text,cb))return;if(playSnd(text)){cb&&setTimeout(cb,1200);return}
@@ -178,9 +178,10 @@ function say(text,lang='ms',cb){
     u.onstart=()=>{st=1;S.vs='suara bermula'+(v?' ('+v.name+(v.localService?'':', dalam talian')+')':' (suara lalai telefon, '+u.lang+')')};
     u.onend=()=>{S.vs='suara selesai';cb&&cb()};
     u.onerror=e=>{const er=e&&e.error||'tidak diketahui';S.vs='ralat: '+er+(final?'':' (cuba semula)');if(er==='interrupted'||er==='canceled'){return}
-     if(!final&&(er==='network'||er==='synthesis-failed'||er==='synthesis-unavailable'||er==='audio-busy')){setTimeout(()=>{if(tk===_sk)go(null,true)},120);return}
+     if(!final&&(er==='network'||er==='synthesis-failed'||er==='synthesis-unavailable'||er==='audio-busy')){setTimeout(()=>{if(tk===_sk)go(null,true)},250);return}
+     if(er==='network'||er==='synthesis-failed'){(async()=>{try{if(typeof loadVoices==='function')await loadVoices(true)}catch(x){}if(tk===_sk&&playRec(text,cb,true)){S.vs='suara dalam talian gagal, guna rakaman guru';return}toastMsg('🔇 Suara Melayu telefon tidak dapat dicapai (perlukan internet atau data suara luar talian). Pasang: Tetapan telefon → Text-to-speech → Google → muat turun data suara Bahasa Melayu.');cb&&cb()})();return}
      toastMsg(er==='language-unavailable'?'🔇 Suara bahasa ini belum dipasang pada telefon. Buka Tetapan telefon → Text-to-speech → Google → muat turun data suara.':er==='network'?'🔇 Suara dalam talian tidak dapat dicapai. Pasang suara luar talian: Tetapan telefon → Text-to-speech → muat turun data suara.':'🔇 Suara tidak dapat dimainkan ('+er+').');cb&&cb()};
-    try{speechSynthesis.cancel();speechSynthesis.resume()}catch(e){}speechSynthesis.speak(u);
+    try{if(speechSynthesis.paused)speechSynthesis.resume()}catch(e){}speechSynthesis.speak(u);
     setTimeout(()=>{if(!st&&tk===_sk&&S.vs==='menunggu'){S.vs='tiada respons daripada enjin suara telefon';toastMsg('🔇 Telefon tidak memberi respons suara. Semak: volum media, dan Tetapan → Text-to-speech.')}},2500)}catch(e){cb&&cb()}};
    go(v0,false)},90)
 }
