@@ -128,23 +128,26 @@ const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.ra
 const PORTAL_URL='https://sekolah-kebangsaan-langkawi.github.io/LAMAN-PEMBELAJARAN-KENDIRI-SK-LANGKAWI/';
 /* ---- simpanan setempat (tiada data dihantar ke mana-mana) ---- */
 const KEY='pra_kp26_v1';
-const S={d:{avatar:'🦌',stars:0,prog:{},badges:[],weather:{},gallery:[],read:{},settings:{voice:true,music:false,rate:0.85}}};
-try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x){S.d=Object.assign(S.d,x);S.d.settings=Object.assign({voice:true,music:false,rate:0.85},x.settings||{})}}catch(e){}
+const S={d:{avatar:'🦌',stars:0,prog:{},badges:[],weather:{},gallery:[],read:{},settings:{voice:true,music:true,rate:0.85}}};
+try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x){S.d=Object.assign(S.d,x);S.d.settings=Object.assign({voice:true,music:true,rate:0.85},x.settings||{})}}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S.d))}catch(e){}}
 /* ---- suara ---- */
 let VO=[];function loadV(){try{VO=speechSynthesis.getVoices()}catch(e){}}
 try{loadV();speechSynthesis.onvoiceschanged=loadV}catch(e){}
-function pickV(lang){const pref=lang==='en'?['en-GB','en-AU','en-US','en']:['ms-MY','ms','id-ID','id'];for(const p of pref){const v=VO.find(v=>v.lang.replace('_','-').toLowerCase().startsWith(p.toLowerCase()));if(v)return v}return null}
+function pickV(lang){loadV();if(lang!=='en'&&S.d.settings.vname){const c=VO.find(v=>v.name===S.d.settings.vname);if(c)return c}
+ const pref=lang==='en'?['en-GB','en-AU','en-US','en']:['ms-MY','ms'];for(const p of pref){const v=VO.find(v=>v.lang.replace('_','-').toLowerCase().startsWith(p.toLowerCase()));if(v)return v}return null}
+let _sk=0,_last='',_lt=0;
 let _tmr=null;
 /* ---- suara rakaman guru (didahulukan sebelum suara komputer) ---- */
 const REC={};let _au=null;const rkey=t=>String(t).replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim().toLowerCase();
 function playRec(text,cb){const u=REC[rkey(text)];if(!u||!S.d.settings.voice)return false;try{if(_au)_au.pause();_au=new Audio(u);_au.onended=()=>cb&&cb();_au.onerror=()=>cb&&cb();_au.play().catch(()=>cb&&cb());return true}catch(e){return false}}
 function say(text,lang='ms',cb){
-  clearInterval(_tmr);try{speechSynthesis.cancel()}catch(e){}if(playRec(text,cb))return;
+  const now=Date.now();if(text===_last&&now-_lt<500&&!cb)return;_last=text;_lt=now;
+  clearInterval(_tmr);try{speechSynthesis.cancel()}catch(e){}const tk=++_sk;try{if(_au)_au.pause()}catch(e){}if(playRec(text,cb))return;
   if(!S.d.settings.voice||!('speechSynthesis' in window)){cb&&setTimeout(cb,Math.min(4000,text.length*70));return}
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=lang==='en'?'en-GB':'ms-MY';const v=pickV(lang);if(v)u.voice=v;u.rate=S.d.settings.rate;u.pitch=1.15;if(cb){u.onend=cb;u.onerror=cb}speechSynthesis.speak(u)}catch(e){cb&&cb()}
+  setTimeout(()=>{if(tk!==_sk)return;try{const u=new SpeechSynthesisUtterance(text);u.lang=lang==='en'?'en-GB':'ms-MY';const v=pickV(lang);if(v){u.voice=v;u.lang=v.lang}u.rate=S.d.settings.rate;u.pitch=1;if(cb){u.onend=cb;u.onerror=cb}speechSynthesis.speak(u)}catch(e){cb&&cb()}},90)
 }
-function hush(){try{if(_au)_au.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}clearInterval(_tmr)}
+function hush(){_sk++;try{if(_au)_au.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}clearInterval(_tmr)}
 /* ---- bunyi kesan (WebAudio) ---- */
 let AC=null;function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
 function tone(f,t0,d,type='sine',vol=.18){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,a.currentTime+t0);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t0+d);o.connect(g);g.connect(a.destination);o.start(a.currentTime+t0);o.stop(a.currentTime+t0+d+.05)}
@@ -152,7 +155,26 @@ const sfx={ok(){[523,659,784,1047].forEach((f,i)=>tone(f,i*.09,.25,'triangle'))}
 const NOTE={C:261.63,D:293.66,E:329.63,F:349.23,G:392,A:440,B:493.88,C2:523.25};
 /* muzik latar (ringkas, dijana) */
 let _mus=null;
-function music(on){clearInterval(_mus);_mus=null;if(!on)return;const mel=['C','E','G','E','D','F','A','F','E','G','C2','G','F','D','C','C'];let i=0;_mus=setInterval(()=>{tone(NOTE[mel[i%mel.length]],0,.35,'sine',.05);if(i%4===0)tone(NOTE.C/2,0,.5,'triangle',.04);i++},420)}
+function noiseHit(t,d,vol,hp){const a=AC;if(!a)return;const n=a.sampleRate*d,b=a.createBuffer(1,n,a.sampleRate),x=b.getChannelData(0);for(let k=0;k<n;k++)x[k]=Math.random()*2-1;const sr=a.createBufferSource();sr.buffer=b;const f=a.createBiquadFilter();f.type='highpass';f.frequency.value=hp;const g=a.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);sr.connect(f);f.connect(g);g.connect(a.destination);sr.start(t)}
+function nt(f,t,d,type,vol){const a=AC;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.02)}
+let _mst=null;
+function music(on){clearTimeout(_mus);_mus=null;if(!on)return;const a=ac();if(!a)return;
+ /* lagu ceria asli: C - Am - F - G, 128 bpm, dram + bes + melodi */
+ const st=60/128/2,ch=[[261.63,329.63,392],[220,261.63,329.63],[174.61,220,261.63],[196,246.94,293.66]];const bass=[65.41,55,87.31,98];
+ const mel=[[0,4,7,4,9,7,4,2],[0,2,4,7,9,7,4,0],[5,9,12,9,7,9,5,4],[7,11,14,11,9,7,5,2]];const sc=k=>261.63*Math.pow(2,k/12);
+ let step=0,next=a.currentTime+.1;
+ const tick=()=>{if(!_mus)return;while(next<a.currentTime+.3){const bar=Math.floor(step/8)%4,p=step%8;
+   nt(bass[bar],next,st*.9,'triangle',p%2===0?.09:.05);
+   if(p%4===0)nt(60,next,.14,'sine',.2);else if(p%4===2)noiseHit(next,.09,.05,2500);
+   noiseHit(next,.03,.025,7000);
+   if(p%2===0||p===3||p===7){const m=mel[(Math.floor(step/32)%2===0)?bar:(bar+0)][p];nt(sc(m),next,st*.85,'square',.035);nt(sc(m)*2,next,st*.5,'sine',.02)}
+   if(p===0||p===4)ch[bar].forEach(f=>nt(f,next,st*3.6,'triangle',.025));
+   step++;next+=st}
+  _mus=setTimeout(tick,60)};
+ _mus=setTimeout(tick,0)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(_mus);_mus=null}else if(S.d.settings.music&&_mst)music(true)});
+function startMusicOnce(){if(_mst)return;_mst=1;if(S.d.settings.music)music(true)}
+['pointerdown','keydown'].forEach(e=>document.addEventListener(e,startMusicOnce,{once:true,passive:true}));
 function confetti(n=26){const c=document.createElement('div');c.className='conf';c.innerHTML=Array.from({length:n},()=>`<i style="left:${Math.random()*100}%;animation-delay:${Math.random()*.6}s">${rnd(['⭐','🎉','🌟','✨','🎈','💛'])}</i>`).join('');document.body.appendChild(c);setTimeout(()=>c.remove(),3200)}
 /* ---- kemajuan ---- */
 function addStars(n){S.d.stars+=n;checkBadges();save();const e=$('#starN');if(e)e.textContent=S.d.stars}
@@ -735,10 +757,12 @@ const done=id=>!!(S.d.prog[id]&&S.d.prog[id].plays);
 function bStat(b){const ts=T.filter(t=>t.b===b.id);const d=ts.filter(t=>done(t.id));return{n:ts.length,d:d.length,avg:d.length?Math.round(d.reduce((s,t)=>s+pctOf(t.id),0)/d.length):0,cov:ts.length?Math.round(d.length/ts.length*100):0}}
 function tpLabel(avg,n){if(!n)return['—','belum bermula'];if(avg>=80)return['TP3','menguasai dengan baik'];if(avg>=50)return['TP2','sedang berkembang'];return['TP1','baru mula belajar, perlu galakan']}
 function drawer(){let d=$('#dw');if(!d){d=document.createElement('div');d.id='dw';d.className='drawer';document.body.appendChild(d);d.onclick=e=>{if(e.target===d)d.classList.remove('on')}}
- const st=S.d.settings;d.innerHTML=`<div class="pn"><h2>☰ Menu</h2>${[['#/','🏠','Laman Utama'],['#/analisis','📊','Analisis Saya'],['#/ibu','👨‍👩‍👧','Ibu Bapa & Guru'],['#/rakam','🎙️','Rakam Suara Cikgu']].map(([h,e,t])=>`<button class="mi" data-go="${h}">${e} ${t}</button>`).join('')}<hr><b>⚙️ Tetapan</b><div class="tab tgl"><button id="tv" class="${st.voice?'on':''}">🔊 Suara ${st.voice?'ON':'OFF'}</button><button id="tm" class="${st.music?'on':''}">🎵 Muzik ${st.music?'ON':'OFF'}</button></div><div class="tab tgl">${[['.7','🐢 Perlahan'],['.85','🙂 Biasa'],['1','🐇 Laju']].map(([v,t])=>`<button data-r="${v}" class="${+v===+st.rate?'on':''}">${t}</button>`).join('')}</div><hr><a class="mi" style="display:flex;gap:10px;padding:12px;font-weight:800;font-size:20px;text-decoration:none;color:inherit" href="${PORTAL_URL}" target="_top">🚪 Keluar ke Portal OBOR</a></div>`;
+ const st=S.d.settings;d.innerHTML=`<div class="pn"><h2>☰ Menu</h2>${[['#/','🏠','Laman Utama'],['#/analisis','📊','Analisis Saya'],['#/ibu','👨‍👩‍👧','Ibu Bapa & Guru'],['#/rakam','🎙️','Rakam Suara Cikgu']].map(([h,e,t])=>`<button class="mi" data-go="${h}">${e} ${t}</button>`).join('')}<hr><b>⚙️ Tetapan</b><div class="tab tgl"><button id="tv" class="${st.voice?'on':''}">🔊 Suara ${st.voice?'ON':'OFF'}</button><button id="tm" class="${st.music?'on':''}">🎵 Muzik ${st.music?'ON':'OFF'}</button></div><div class="tab tgl">${[['.7','🐢 Perlahan'],['.85','🙂 Biasa'],['1','🐇 Laju']].map(([v,t])=>`<button data-r="${v}" class="${+v===+st.rate?'on':''}">${t}</button>`).join('')}</div><hr><b>🗣️ Suara Melayu</b><p style="font-size:14px;margin:4px 0">${vInfo()}</p><select id="vs" style="font:inherit;font-size:16px;padding:6px;width:100%;border:3px solid #1a0638;border-radius:12px"><option value="">Auto (pilih suara Melayu)</option>${VO.filter(v=>/^(ms|id)/i.test(v.lang.replace('_','-'))).map(v=>`<option value="${v.name}" ${st.vname===v.name?'selected':''}>${v.name} (${v.lang})</option>`).join('')}</select><div class="row" style="margin-top:6px"><button class="btn b" id="vt" style="padding:6px 14px">🔊 Uji suara</button></div><hr><a class="mi" style="display:flex;gap:10px;padding:12px;font-weight:800;font-size:20px;text-decoration:none;color:inherit" href="${PORTAL_URL}" target="_top">🚪 Keluar ke Portal OBOR</a></div>`;
  $$('[data-go]',d).forEach(b=>b.onclick=()=>{d.classList.remove('on');sfx.tap();nav(b.dataset.go)});
  $('#tv',d).onclick=()=>{st.voice=!st.voice;if(!st.voice)hush();save();drawer();d.classList.add('on');syncHdr()};$('#tm',d).onclick=()=>{st.music=!st.music;music(st.music);save();drawer();d.classList.add('on')};
+ $('#vs',d).onchange=e=>{st.vname=e.target.value;save();drawer();d.classList.add('on')};$('#vt',d).onclick=()=>say('Selamat pagi. a untuk ayam. b untuk bola.');
  $$('[data-r]',d).forEach(b=>b.onclick=()=>{st.rate=+b.dataset.r;save();drawer();d.classList.add('on');say('Kelajuan suara ditukar')});d.classList.add('on')}
+function vInfo(){loadV();const v=pickV('ms');if(!v)return 'Tiada suara Melayu pada peranti ini. Peranti akan guna suara lalai. Pasang suara Melayu di Tetapan telefon (Text-to-speech) atau guna rakaman suara cikgu.';return 'Suara digunakan: '+v.name+' ('+v.lang+')'+(/^id/i.test(v.lang.replace('_','-'))?' — ini suara Indonesia':'')}
 function syncHdr(){const v=$('#hv');if(v)v.textContent=S.d.settings.voice?'🔊':'🔇'}
 const MS=['Selamat datang! Mari belajar sambil bermain.','Hari ini nak belajar apa?','Awak pandai! Jom teruskan.'];
 function home(){setTitle('Dunia Ceria Prasekolah');const app=$('#app');const last=S.d.last&&TM[S.d.last];const pend=T.filter(t=>!done(t.id));const sug=pend.length?shuf(pend).slice(0,3):shuf(T).slice(0,3);
