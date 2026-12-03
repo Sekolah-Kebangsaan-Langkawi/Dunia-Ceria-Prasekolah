@@ -310,19 +310,20 @@ const GUIDE={
  'gelung':(c,w,h)=>{c.moveTo(w*.1,h/2);for(let t=0;t<=Math.PI*6;t+=.1)c.lineTo(w*(.1+t/(Math.PI*6)*.8)+Math.cos(t)*18,h/2+Math.sin(t)*h*.2)},
  'segi empat':(c,w,h)=>{c.rect(w*.25,h*.2,w*.5,h*.6)},
  'segi tiga':(c,w,h)=>{c.moveTo(w/2,h*.15);c.lineTo(w*.8,h*.8);c.lineTo(w*.2,h*.8);c.closePath()}};
-R.trace=(tp,root)=>{const L=tp.learn;const items=typeof L.items==='function'?L.items():L.items;let k=0,done=0;
-  function show(){const g=items[k];root.innerHTML=`<div class="sec" style="text-align:center"><div class="chip">${k+1}/${items.length}</div><div class="q">Surih: <b>${g}</b></div><div style="font-size:15px;font-weight:700">Mula dari nombor <b>1</b>, ikut arah anak panah ➡️</div><canvas id="cv" width="560" height="320"></canvas><div class="row"><button class="btn y" id="an">▶️ Tengok cara</button><button class="btn w" id="cl">🧽 Padam</button><button class="btn b" id="rd">🔊 Sebut</button><button class="btn g" id="nx">Siap ➡️</button></div></div>`;
+R.trace=(tp,root)=>{const L=tp.learn;const items=typeof L.items==='function'?L.items():L.items;let k=0,done=0;const nameOf=g=>(L.nm&&L.nm[g])||g;
+  function show(){const g=items[k];root.innerHTML=`<div class="sec" style="text-align:center"><div class="chip">${k+1}/${items.length}</div><div class="q">Surih: <b>${g}</b></div><div style="font-size:15px;font-weight:700">${L.rtl?'Tulis dari <b>kanan ke kiri</b>. Mula dari nombor <b>1</b>, ikut anak panah ⬅️. Titik ditulis kemudian.':'Mula dari nombor <b>1</b>, ikut arah anak panah ➡️'}</div><canvas id="cv" width="560" height="320"></canvas><div class="row"><button class="btn y" id="an">▶️ Tengok cara</button><button class="btn w" id="cl">🧽 Padam</button><button class="btn b" id="rd">🔊 Sebut</button><button class="btn g" id="nx">Siap ➡️</button></div></div>`;
     const cv=$('#cv',root),c=cv.getContext('2d');
     const bg=()=>{c.clearRect(0,0,560,320);c.lineCap='round';c.lineJoin='round';c.setLineDash([]);
       if(typeof GL!=='undefined'&&GL[g]){drawGlyphGuide(c,g,560,320)}
       else if(GUIDE[g]){c.save();c.setLineDash([14,14]);c.strokeStyle='#b9c4ff';c.lineWidth=10;const lg=[];const pr=new Proxy(c,{get(t,p){const f=t[p];if(typeof f!=='function')return f;return(...a)=>{lg.push([p,a]);return f.apply(t,a)}}});c.beginPath();GUIDE[g](pr,560,320);c.stroke();c.restore();try{const m=lg.find(x=>x[0]==='moveTo');if(m){const nx=lg.find((x,i)=>i>lg.indexOf(m)&&/lineTo|quadraticCurveTo|bezierCurveTo|arc/.test(x[0]));let sx=m[1][0],sy=m[1][1],ex=sx+30,ey=sy;if(nx){const a=nx[1];if(nx[0]==='lineTo'){ex=a[0];ey=a[1]}else if(nx[0]==='quadraticCurveTo'||nx[0]==='bezierCurveTo'){ex=a[0];ey=a[1]}}const an=Math.atan2(ey-sy,ex-sx);c.save();c.translate(sx+Math.cos(an)*38,sy+Math.sin(an)*38);c.rotate(an);c.fillStyle='#ff2e93';c.beginPath();c.moveTo(14,0);c.lineTo(-8,-11);c.lineTo(-8,11);c.closePath();c.fill();c.restore();badge(c,sx,sy,1,'#ff2e93')}}catch(e){}}
+      else if(L.rtl){arabicGuide(c,g,560,320)}
       else{c.font='bold 260px "Comic Sans MS","Trebuchet MS",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#e6ecff';c.fillText(g,280,170);c.setLineDash([10,10]);c.strokeStyle='#9fb0ff';c.lineWidth=3;c.strokeText(g,280,170);c.setLineDash([])}};
     bg();let dr=false;const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*560/r.width,(e.clientY-r.top)*320/r.height]};
     cv.onpointerdown=e=>{dr=true;cv.setPointerCapture(e.pointerId);const[x,y]=pos(e);c.beginPath();c.strokeStyle='#ff7a59';c.lineWidth=14;c.moveTo(x,y);c.lineTo(x+.1,y+.1);c.stroke()};
     cv.onpointermove=e=>{if(!dr)return;const[x,y]=pos(e);c.lineTo(x,y);c.stroke()};cv.onpointerup=()=>dr=false;
-    $('#cl',root).onclick=bg;$('#an',root).onclick=()=>{if(typeof GL!=='undefined'&&GL[g])animGlyph(c,g,560,320,bg);else{bg();say('Ikut anak panah dari nombor satu','ms')}};$('#rd',root).onclick=()=>say(g.length===1&&/[A-Za-z]/.test(g)?(L.lang==='en'?g:g):g,L.lang||'ms');
+    $('#cl',root).onclick=bg;$('#an',root).onclick=()=>{if(typeof GL!=='undefined'&&GL[g])animGlyph(c,g,560,320,bg);else{bg();say('Ikut anak panah dari nombor satu','ms')}};$('#rd',root).onclick=()=>say(nameOf(g),L.lang||'ms');
     $('#nx',root).onclick=()=>{sfx.ok();done++;addStars(1);say('Bagus!','ms');k++;if(k<items.length)show();else{rec(tp.id,done,done);sfx.win();confetti();root.innerHTML=`<div class="sec" style="text-align:center"><div class="big">✏️</div><h2>Tulisan awak cantik!</h2><button class="btn g" id="d">✅ Selesai</button></div>`;$('#d').onclick=()=>nav('#/b/'+tp.b)}};
-    if(L.say!==false)say(g,L.lang||'ms')}
+    if(L.say!==false||L.nm)say(nameOf(g),L.lang||'ms')}
   show()};
 /* ---- topik tersuai ---- */
 R.custom=(tp,root)=>tp.learn.run(tp,root);
@@ -413,6 +414,28 @@ function animGlyph(c,g,W,H,redraw,done){const L=glyphLayout(g,W,H);if(!L){done&&
   const sp=7;t+=sp;if(t>=tot){t=0;c.save();c.strokeStyle=GCOL[si%5];c.lineWidth=10;c.lineCap='round';c.lineJoin='round';c.beginPath();pts.forEach((p,k)=>k?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke();c.restore();si++;setTimeout(step,350);return}
   let r=t,i=0;while(r>seg[i]){r-=seg[i];i++}const f=r/seg[i],a=pts[i],b=pts[i+1];const x=a[0]+(b[0]-a[0])*f,y=a[1]+(b[1]-a[1])*f;
   c.save();c.fillStyle=GCOL[si%5];c.beginPath();c.arc(x,y,9,0,Math.PI*2);c.fill();c.restore();requestAnimationFrame(step)};step()}
+
+/* ---- panduan surih huruf Arab/Jawi: nombor & anak panah dikesan daripada bentuk huruf ---- */
+const ARF='"Amiri","Scheherazade New","Noto Naskh Arabic","Traditional Arabic",serif';
+function arabicGuide(c,g,W,H){
+ const f=px=>px+'px '+ARF;let fs=250;const m=document.createElement('canvas');m.width=W;m.height=H;const x=m.getContext('2d');
+ x.font=f(fs);let w=x.measureText(g).width;if(w>W*.78)fs=Math.floor(fs*W*.78/w);x.font=f(fs);
+ const fit=()=>{x.clearRect(0,0,W,H);x.textAlign='center';x.textBaseline='alphabetic';x.fillStyle='#000';x.fillText(g,W/2,H*.62)};fit();
+ c.save();c.font=f(fs);c.textAlign='center';c.textBaseline='alphabetic';c.direction='rtl';c.fillStyle='#e6ecff';c.fillText(g,W/2,H*.62);c.setLineDash([10,10]);c.strokeStyle='#9fb0ff';c.lineWidth=3;c.strokeText(g,W/2,H*.62);c.restore();
+ try{
+  const S=2,w2=W/S|0,h2=H/S|0,d=x.getImageData(0,0,W,H).data,lab=new Int32Array(w2*h2),comps=[];
+  const on=(i,j)=>d[((j*S)*W+(i*S))*4+3]>100;let n=0;
+  for(let j=0;j<h2;j++)for(let i=0;i<w2;i++){if(lab[j*w2+i]||!on(i,j))continue;n++;const st=[[i,j]];lab[j*w2+i]=n;const cm={n,px:[],x0:1e9,x1:-1,y0:1e9,y1:-1,sx:0,sy:0};
+   while(st.length){const[a,b]=st.pop();cm.px.push([a,b]);cm.sx+=a;cm.sy+=b;if(a<cm.x0)cm.x0=a;if(a>cm.x1)cm.x1=a;if(b<cm.y0)cm.y0=b;if(b>cm.y1)cm.y1=b;
+    for(let da=-1;da<=1;da++)for(let db=-1;db<=1;db++){const A=a+da,B=b+db;if(A<0||B<0||A>=w2||B>=h2||lab[B*w2+A]||!on(A,B))continue;lab[B*w2+A]=n;st.push([A,B])}}comps.push(cm)}
+  if(!comps.length)return;comps.sort((a,b)=>b.px.length-a.px.length);const body=comps[0],dots=comps.slice(1).filter(k=>k.px.length>6).sort((a,b)=>b.sx/b.px.length-a.sx/a.px.length);
+  const bw=(body.x1-body.x0)*S,bh=(body.y1-body.y0)*S,yt=body.y0+Math.max(3,(body.y1-body.y0)*.28);let sx=-1,sy=1e9;
+  body.px.forEach(([a,b])=>{if(b<=yt&&a*S>sx){sx=a*S;sy=b*S}});if(sx<0){sx=body.x1*S;sy=body.y0*S}
+  const down=bw<bh*.6,col='#ff2e93';c.save();c.fillStyle=col;c.translate(down?Math.min(W-24,sx+34):Math.max(24,sx-46),down?Math.min(H-24,sy+44):Math.max(24,sy-30));c.rotate(down?Math.PI/2:Math.PI);
+  c.beginPath();c.moveTo(14,0);c.lineTo(-8,-11);c.lineTo(-8,11);c.closePath();c.fill();c.restore();
+  badge(c,Math.min(W-20,sx+(down?0:18)),Math.max(20,sy-(down?18:16)),1,col);
+  dots.forEach((k,i)=>badge(c,k.sx/k.px.length*S,k.sy/k.px.length*S,i+2,GCOL[(i+1)%5]));
+ }catch(e){}}
 
 /* ===== Bidang & topik: BM, BI ===== */
 bidang({id:'bm',name:'Bahasa Melayu',icon:'🔤',color:'#ff7a59',area:'Bahasa dan Literasi'});
@@ -694,7 +717,7 @@ const HIJ=[['ا','alif'],['ب','ba'],['ت','ta'],['ث','tha'],['ج','jim'],['ح'
 const NOTA_GURU='Bacaan dipelajari bersama guru Pendidikan Islam atau ibu bapa. Laman ini membantu mengenal tulisan sahaja.';
 topic({id:'pi-hijaiyah',b:'pi',code:'PI 1.1.1',t:'Huruf Hijaiyah',i:'ب',learn:{type:'cards',intro:'28 huruf hijaiyah. Tekan huruf untuk mendengar namanya. '+NOTA_GURU,cards:HIJ.map(([a,n])=>({t:a,ar:1,s:n,say:n.replace(' (kecil)','')}))},
  quiz:()=>[...HIJ.map(([a,n])=>Q('Apakah nama huruf ini?',n,shuf(HIJ.filter(x=>x[1]!==n)).slice(0,2).map(x=>x[1]),{vis:`<span class="ar" style="font-size:80px">${a}</span>`,say:'Apakah nama huruf ini?'}))]});
-topic({id:'pi-surih-hij',b:'pi',code:'PI 1.1.1',t:'Surih Huruf Hijaiyah',i:'✍️',learn:{type:'trace',items:()=>shuf(HIJ.map(x=>x[0])).slice(0,6),say:false}});
+topic({id:'pi-surih-hij',b:'pi',code:'PI 1.1.1',t:'Surih Huruf Hijaiyah',i:'✍️',learn:{type:'trace',items:()=>shuf(HIJ.map(x=>x[0])).slice(0,6),rtl:1,nm:Object.fromEntries(HIJ.map(([a,n])=>[a,n.replace(' (kecil)','')]))}});
 const HB=[['ب','b'],['ت','t'],['ج','j'],['د','d'],['ر','r'],['س','s'],['م','m'],['ن','n']];const BR=[['َ','a','atas (fathah)'],['ِ','i','bawah (kasrah)'],['ُ','u','hadapan (dhommah)']];
 topic({id:'pi-baris',b:'pi',code:'PI 1.1.2',t:'Huruf Berbaris',i:'بَ',learn:{type:'cards',intro:'Huruf boleh berbaris atas (a), bawah (i) dan hadapan (u). Tekan untuk mendengar bunyinya.',cards:HB.flatMap(([a,r])=>BR.map(([h,v,n])=>({t:a+h,ar:1,sz:44,s:r+v+' — '+n,say:r+v})))},
  quiz:()=>HB.flatMap(([a,r])=>BR.map(([h,v])=>Q('Apakah bunyi huruf ini?',r+v,BR.filter(x=>x[1]!==v).map(x=>r+x[1]),{vis:`<span class="ar" style="font-size:80px">${a+h}</span>`,say:'Apakah bunyi huruf ini?'})))});
@@ -734,7 +757,7 @@ const JW=[['ا','alif'],['ب','ba'],['ت','ta'],['ج','jim'],['چ','cha'],['د',
 const JWD=[['بولا','bola','⚽'],['ايبو','ibu','👩'],['باجو','baju','👕'],['بوکو','buku','📚'],['ماتا','mata','👁️'],['کاکي','kaki','🦶']];
 topic({id:'pi-jawi',b:'pi',code:'PI 1.5.1, PI 1.5.2',t:'Tulisan Jawi',i:'ج',learn:{type:'cards',intro:'Kenal huruf Jawi dan baca perkataan dua suku kata. Tekan untuk mendengar.',cards:[...JW.map(([a,n])=>({t:a,ar:1,s:n,say:n})),...JWD.map(([a,r,e])=>({e,t:a,ar:1,s:r,say:r}))]},
  quiz:()=>[...JWD.map(([a,r,e])=>Q('Baca perkataan Jawi ini.',r,shuf(JWD.filter(x=>x[1]!==r)).slice(0,2).map(x=>x[1]),{vis:`<span class="ar" style="font-size:70px">${a}</span>`,say:'Baca perkataan Jawi ini'})),...JW.slice(0,10).map(([a,n])=>Q('Apakah nama huruf Jawi ini?',n,shuf(JW.filter(x=>x[1]!==n)).slice(0,2).map(x=>x[1]),{vis:`<span class="ar" style="font-size:70px">${a}</span>`,say:'Apakah nama huruf Jawi ini?'}))]});
-topic({id:'pi-surih-jawi',b:'pi',code:'PI 1.5.3',t:'Surih Huruf Jawi',i:'✍️',learn:{type:'trace',items:()=>shuf(JW.map(x=>x[0])).slice(0,6),say:false}});
+topic({id:'pi-surih-jawi',b:'pi',code:'PI 1.5.3',t:'Surih Huruf Jawi',i:'✍️',learn:{type:'trace',items:()=>shuf(JW.map(x=>x[0])).slice(0,6),rtl:1,nm:Object.fromEntries(JW.map(([a,n])=>[a,n]))}});
 /* ---- Nilai & Warga Malaysia ---- */
 topic({id:'nk-nilai',b:'nk',code:'PM 1.1, PM 2.1, PM 2.2',t:'Nilai Murni Saya',i:'💛',learn:{type:'cards',intro:'Empat nilai teras: kasih sayang, hormat-menghormati, bertanggungjawab dan kegembiraan. Juga bercakap benar dan rajin.',cards:[{e:'💛',t:'Kasih sayang',s:'sayang diri, keluarga, kawan, alam'},{e:'🙇',t:'Hormat-menghormati',s:'mendengar dan menghargai pendapat'},{e:'💪',t:'Bertanggungjawab',s:'buat tugas sendiri'},{e:'😄',t:'Kegembiraan',s:'belajar dengan seronok'},{e:'🗣️',t:'Bercakap benar',s:'katakan perkara sebenar'},{e:'🐜',t:'Rajin',s:'buat tugas sampai siap'}]},
  quiz:()=>[Q('Pecahkan pasu. Ibu tanya siapa. Kita kata...','🗣️|Saya yang pecahkan, maaf',['🤥|Bukan saya']),Q('Menyayangi diri ialah...','🧼|jaga kebersihan dan makan sihat',['🍬|makan gula-gula sahaja']),Q('Sikap rajin ialah...','📚|siapkan tugasan',['🛋️|tangguhkan']),Q('Kawan beri pendapat. Kita...','👂|dengar dan hargai',['🙉|tutup telinga']),Q('Bertanggungjawab bermaksud...','🧸|simpan mainan sendiri',['🤷|biar orang lain buat']),Q('Menghormati orang lain ialah bercakap dengan...','🗣️|sopan',['😝|kasar'])]});
@@ -920,39 +943,4 @@ function boot(){document.body.insertAdjacentHTML('afterbegin','<header id="hdr">
  $('#hm').onclick=()=>{sfx.tap();drawer()};$('#hv').onclick=()=>{S.d.settings.voice=!S.d.settings.voice;if(!S.d.settings.voice)hush();save();syncHdr()};syncHdr();$('#hmu').onclick=()=>{const st=S.d.settings;st.music=!st.music;st.mset=1;_mst=1;music(st.music);save();syncHdr()};
  window.addEventListener('hashchange',route);route()}
 document.addEventListener('DOMContentLoaded',()=>{boot();loadVoices()});
-</script><script>(function(){try{
-if(document.getElementById('skl-menu-host'))return;
-var P='https://sekolah-kebangsaan-langkawi.github.io/LAMAN-PEMBELAJARAN-KENDIRI-SK-LANGKAWI/';
-var S=[['ps','🎈','Prasekolah','https://sekolah-kebangsaan-langkawi.github.io/Dunia-Ceria-Prasekolah/'],['bm','📖','Bahasa Melayu','https://panitia-bahasa-melayu-sk-langkawi.github.io/Laman-Pembelajaran-kendiri-Bahasa-Melayu-SK-Langkawi/'],['en','🔤','English','https://norazhanahrabion-cmd.github.io/ENGLISH-IS-FUN-/'],['sn','🔬','Sains','https://sekolah-kebangsaan-langkawi.github.io/Laman-Pembelajaran-Kendiri-Sains-SK-Langkawi/'],['mt','🧮','Matematik','https://sekolah-kebangsaan-langkawi.github.io/Laman-Pembelajaran-Kendiri-Matematik-SKL/'],['sj','🏛️','Sejarah','https://norazhanahrabion-cmd.github.io/Laman-Pembelajaran-Kendiri-Sejarah-SK/'],['pi','🕌','Pendidikan Islam','https://panitia-pendidikan-islam-sk-langkawi.github.io/Laman-Pembelajaran-Kendiri-Pendidikan-Islam-SK-Langkawi/']];
-var CUR='ps';
-var host=document.createElement('div');host.id='skl-menu-host';
-host.style.cssText='display:block;position:relative;z-index:30';
-var r=host.attachShadow({mode:'open'});
-var items='<a class="home" href="'+P+'"><span>🏠</span> Laman Utama SK Langkawi</a>';
-S.forEach(function(s){items+='<a href="'+s[3]+'"'+(s[0]===CUR?' class="cur" aria-current="page"':'')+'><span>'+s[1]+'</span> '+s[2]+(s[0]===CUR?' <em>(sedang dibuka)</em>':'')+'</a>';});
-r.innerHTML='<style>'
-+':host{all:initial}*{box-sizing:border-box}'
-+'.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#14257a;color:#fff;padding:6px 10px;min-height:42px;font:700 14px/1.2 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;border-bottom:3px solid #ffd400}'
-+'.bar a.top{color:#fff;text-decoration:none;display:flex;align-items:center;gap:6px;padding:6px 4px;border-radius:8px}'
-+'.bar a.top:hover,.bar a.top:focus-visible{background:rgba(255,255,255,.14);outline:none}'
-+'button{font:inherit;background:#ffd400;color:#14257a;border:0;border-radius:999px;padding:7px 14px;cursor:pointer;white-space:nowrap}'
-+'button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}'
-+'.wrap{position:relative}'
-+'.menu{display:none;position:absolute;right:8px;top:calc(100% + 2px);width:min(290px,calc(100vw - 16px));background:#fff;color:#14257a;border:3px solid #14257a;border-radius:16px;box-shadow:5px 5px 0 rgba(20,37,122,.55);padding:6px;font:700 15px/1.3 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}'
-+'.menu.on{display:block}'
-+'.menu a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:#14257a;text-decoration:none}'
-+'.menu a:hover,.menu a:focus-visible{background:#fff3b0;outline:none}'
-+'.menu a.home{background:#ffd400;margin-bottom:4px}'
-+'.menu a.cur{background:#e8ecff}.menu em{font-weight:500;font-style:normal;font-size:12px;opacity:.75}'
-+'.menu span{font-size:20px;width:26px;text-align:center}'
-+'@media print{:host{display:none}}'
-+'</style><div class="wrap"><div class="bar"><a class="top" href="'+P+'">🏠 <span>Laman Utama SK Langkawi</span></a>'
-+'<button type="button" aria-haspopup="true" aria-expanded="false" id="b">☰ Subjek</button></div><div class="menu" id="m" role="menu">'+items+'</div></div>';
-var b=r.getElementById('b'),m=r.getElementById('m');
-function set(o){m.classList.toggle('on',o);b.setAttribute('aria-expanded',o?'true':'false');}
-b.addEventListener('click',function(e){e.stopPropagation();set(!m.classList.contains('on'));});
-document.addEventListener('click',function(){set(false);});
-document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false);});
-if(location.hash==='#skl-menu-test')set(true);
-function put(){var h0=document.getElementById('hdr');if(h0&&h0.parentNode)h0.parentNode.insertBefore(host,h0);else document.body.insertBefore(host,document.body.firstChild);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',put);else put();
-}catch(e){}})();</script></body></html>
+</script></body></html>
