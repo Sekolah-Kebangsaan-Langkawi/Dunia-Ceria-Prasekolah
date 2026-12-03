@@ -310,20 +310,20 @@ const GUIDE={
  'gelung':(c,w,h)=>{c.moveTo(w*.1,h/2);for(let t=0;t<=Math.PI*6;t+=.1)c.lineTo(w*(.1+t/(Math.PI*6)*.8)+Math.cos(t)*18,h/2+Math.sin(t)*h*.2)},
  'segi empat':(c,w,h)=>{c.rect(w*.25,h*.2,w*.5,h*.6)},
  'segi tiga':(c,w,h)=>{c.moveTo(w/2,h*.15);c.lineTo(w*.8,h*.8);c.lineTo(w*.2,h*.8);c.closePath()}};
-R.trace=(tp,root)=>{const L=tp.learn;const items=typeof L.items==='function'?L.items():L.items;let k=0,done=0;const nameOf=g=>(L.nm&&L.nm[g])||g;
+R.trace=(tp,root)=>{const L=tp.learn;const items=typeof L.items==='function'?L.items():L.items;let k=0,done=0;let AI=null;const nameOf=g=>(L.nm&&L.nm[g])||g;
   function show(){const g=items[k];root.innerHTML=`<div class="sec" style="text-align:center"><div class="chip">${k+1}/${items.length}</div><div class="q">Surih: <b>${g}</b></div><div style="font-size:15px;font-weight:700">${L.rtl?'Tulis dari <b>kanan ke kiri</b>. Mula dari nombor <b>1</b>, ikut anak panah ⬅️. Titik ditulis kemudian.':'Mula dari nombor <b>1</b>, ikut arah anak panah ➡️'}</div><canvas id="cv" width="560" height="320"></canvas><div class="row"><button class="btn y" id="an">▶️ Tengok cara</button><button class="btn w" id="cl">🧽 Padam</button><button class="btn b" id="rd">🔊 Sebut</button><button class="btn g" id="nx">Siap ➡️</button></div></div>`;
     const cv=$('#cv',root),c=cv.getContext('2d');
     const bg=()=>{c.clearRect(0,0,560,320);c.lineCap='round';c.lineJoin='round';c.setLineDash([]);
       if(typeof GL!=='undefined'&&GL[g]){drawGlyphGuide(c,g,560,320)}
       else if(GUIDE[g]){c.save();c.setLineDash([14,14]);c.strokeStyle='#b9c4ff';c.lineWidth=10;const lg=[];const pr=new Proxy(c,{get(t,p){const f=t[p];if(typeof f!=='function')return f;return(...a)=>{lg.push([p,a]);return f.apply(t,a)}}});c.beginPath();GUIDE[g](pr,560,320);c.stroke();c.restore();try{const m=lg.find(x=>x[0]==='moveTo');if(m){const nx=lg.find((x,i)=>i>lg.indexOf(m)&&/lineTo|quadraticCurveTo|bezierCurveTo|arc/.test(x[0]));let sx=m[1][0],sy=m[1][1],ex=sx+30,ey=sy;if(nx){const a=nx[1];if(nx[0]==='lineTo'){ex=a[0];ey=a[1]}else if(nx[0]==='quadraticCurveTo'||nx[0]==='bezierCurveTo'){ex=a[0];ey=a[1]}}const an=Math.atan2(ey-sy,ex-sx);c.save();c.translate(sx+Math.cos(an)*38,sy+Math.sin(an)*38);c.rotate(an);c.fillStyle='#ff2e93';c.beginPath();c.moveTo(14,0);c.lineTo(-8,-11);c.lineTo(-8,11);c.closePath();c.fill();c.restore();badge(c,sx,sy,1,'#ff2e93')}}catch(e){}}
-      else if(L.rtl){arabicGuide(c,g,560,320)}
+      else if(L.rtl){AI=arabicGuide(c,g,560,320)}
       else{c.font='bold 260px "Comic Sans MS","Trebuchet MS",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#e6ecff';c.fillText(g,280,170);c.setLineDash([10,10]);c.strokeStyle='#9fb0ff';c.lineWidth=3;c.strokeText(g,280,170);c.setLineDash([])}};
     bg();let dr=false;const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*560/r.width,(e.clientY-r.top)*320/r.height]};
     cv.onpointerdown=e=>{dr=true;cv.setPointerCapture(e.pointerId);const[x,y]=pos(e);c.beginPath();c.strokeStyle='#ff7a59';c.lineWidth=14;c.moveTo(x,y);c.lineTo(x+.1,y+.1);c.stroke()};
     cv.onpointermove=e=>{if(!dr)return;const[x,y]=pos(e);c.lineTo(x,y);c.stroke()};cv.onpointerup=()=>dr=false;
-    $('#cl',root).onclick=bg;$('#an',root).onclick=()=>{if(typeof GL!=='undefined'&&GL[g])animGlyph(c,g,560,320,bg);else{bg();say('Ikut anak panah dari nombor satu','ms')}};$('#rd',root).onclick=()=>say(nameOf(g),L.lang||'ms');
+    $('#cl',root).onclick=bg;$('#an',root).onclick=()=>{if(typeof GL!=='undefined'&&GL[g])animGlyph(c,g,560,320,bg);else if(L.rtl&&AI)animArabic(c,AI,560,320,bg);else{bg();say('Ikut anak panah dari nombor satu','ms')}};$('#rd',root).onclick=()=>say(nameOf(g),L.lang||'ms');
     $('#nx',root).onclick=()=>{sfx.ok();done++;addStars(1);say('Bagus!','ms');k++;if(k<items.length)show();else{rec(tp.id,done,done);sfx.win();confetti();root.innerHTML=`<div class="sec" style="text-align:center"><div class="big">✏️</div><h2>Tulisan awak cantik!</h2><button class="btn g" id="d">✅ Selesai</button></div>`;$('#d').onclick=()=>nav('#/b/'+tp.b)}};
-    if(L.say!==false||L.nm)say(nameOf(g),L.lang||'ms')}
+    if(L.say!==false||L.nm)say(nameOf(g),L.lang||'ms');setTimeout(()=>{const a=$('#an',root);if(a&&a.isConnected&&!dr)a.onclick()},500)}
   show()};
 /* ---- topik tersuai ---- */
 R.custom=(tp,root)=>tp.learn.run(tp,root);
@@ -435,7 +435,19 @@ function arabicGuide(c,g,W,H){
   c.beginPath();c.moveTo(14,0);c.lineTo(-8,-11);c.lineTo(-8,11);c.closePath();c.fill();c.restore();
   badge(c,Math.min(W-20,sx+(down?0:18)),Math.max(20,sy-(down?18:16)),1,col);
   dots.forEach((k,i)=>badge(c,k.sx/k.px.length*S,k.sy/k.px.length*S,i+2,GCOL[(i+1)%5]));
+  const mk=(cm,col)=>{const o=document.createElement('canvas');o.width=W;o.height=H;const q=o.getContext('2d'),im=q.createImageData(W,H),D=im.data;
+   for(let j=0;j<H;j++)for(let i=0;i<W;i++){const a=(j*W+i)*4;if(d[a+3]>0&&lab[Math.min(h2-1,j/S|0)*w2+Math.min(w2-1,i/S|0)]===cm.n)D[a+3]=d[a+3]}
+   q.putImageData(im,0,0);q.globalCompositeOperation='source-in';q.fillStyle=col;q.fillRect(0,0,W,H);return o};
+  return{body:mk(body,'#ff7a59'),dots:dots.map((k,i)=>({cv:mk(k,'#ff7a59'),x:k.sx/k.px.length*S,y:k.sy/k.px.length*S,n:i+2})),sx,sy,down,x0:body.x0*S,x1:body.x1*S,y0:body.y0*S,y1:body.y1*S};
  }catch(e){}}
+function animArabic(c,I,W,H,bg){if(!I)return;const T1=1600,T2=450,t0=performance.now();
+ const step=now=>{const t=now-t0;bg();const f=Math.min(1,t/T1);c.save();c.beginPath();let hx,hy;
+  if(I.down){const y=I.y0+(I.y1-I.y0)*f;c.rect(0,0,W,y);hx=I.sx;hy=y}else{const x=I.x1-(I.x1-I.x0)*f;c.rect(x,0,W-x,H);hx=x;hy=I.sy+(I.y1-I.sy)*.5*Math.sin(f*Math.PI)}
+  c.clip();c.drawImage(I.body,0,0);c.restore();
+  const nd=t<T1?0:Math.min(I.dots.length,Math.floor((t-T1)/T2)+1);I.dots.slice(0,nd).forEach(d=>c.drawImage(d.cv,0,0));
+  if(t<T1){c.font='34px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('✍️',hx,hy-14)}
+  if(t<T1+T2*I.dots.length+300)requestAnimationFrame(step);else bg()};
+ requestAnimationFrame(step)}
 
 /* ===== Bidang & topik: BM, BI ===== */
 bidang({id:'bm',name:'Bahasa Melayu',icon:'🔤',color:'#ff7a59',area:'Bahasa dan Literasi'});
