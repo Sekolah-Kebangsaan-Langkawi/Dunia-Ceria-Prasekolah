@@ -302,28 +302,28 @@ R.story=(tp,root)=>{const L=tp.learn;const lang=L.lang||tp.lang||'ms';let pg=0;
   function qEnd(){seen(tp.id);S.d.read[new Date().toISOString().slice(0,10)]=(S.d.read[new Date().toISOString().slice(0,10)]||0)+1;save();addStars(2);if(tp.quiz){root.innerHTML='<div id="qz"></div>';runQuiz(tp,$('#qz',root))}else{sfx.win();confetti();root.innerHTML=`<div class="sec" style="text-align:center"><div class="big">📖</div><h2>Tamat! Pandai membaca!</h2><button class="btn g" id="d">✅ Selesai</button></div>`;$('#d').onclick=()=>nav('#/b/'+tp.b)}}
   show()};
 /* ---- Surih (trace) ---- */
-const GUIDE={
- 'garis lurus':(c,w,h)=>{c.moveTo(w*.1,h/2);c.lineTo(w*.9,h/2)},
- 'garis tegak':(c,w,h)=>{c.moveTo(w/2,h*.1);c.lineTo(w/2,h*.9)},
- 'garis condong':(c,w,h)=>{c.moveTo(w*.15,h*.85);c.lineTo(w*.85,h*.15)},
- 'zigzag':(c,w,h)=>{c.moveTo(w*.08,h*.7);for(let i=1;i<=6;i++)c.lineTo(w*(.08+i*.14),h*(i%2?.3:.7))},
- 'melengkung':(c,w,h)=>{c.moveTo(w*.08,h*.6);for(let x=0;x<=1;x+=.02)c.lineTo(w*(.08+.84*x),h*(.5+.25*Math.sin(x*Math.PI*4)))},
- 'bulatan':(c,w,h)=>{c.arc(w/2,h/2,Math.min(w,h)*.36,0,Math.PI*2)},
- 'gelung':(c,w,h)=>{c.moveTo(w*.1,h/2);for(let t=0;t<=Math.PI*6;t+=.1)c.lineTo(w*(.1+t/(Math.PI*6)*.8)+Math.cos(t)*18,h/2+Math.sin(t)*h*.2)},
- 'segi empat':(c,w,h)=>{c.rect(w*.25,h*.2,w*.5,h*.6)},
- 'segi tiga':(c,w,h)=>{c.moveTo(w/2,h*.15);c.lineTo(w*.8,h*.8);c.lineTo(w*.2,h*.8);c.closePath()}};
-R.trace=(tp,root)=>{const L=tp.learn;const items=typeof L.items==='function'?L.items():L.items;let k=0,done=0;let AI=null;const nameOf=g=>(L.nm&&L.nm[g])||g;
-  function show(){const g=items[k];root.innerHTML=`<div class="sec" style="text-align:center"><div class="chip">${k+1}/${items.length}</div><div class="q">Surih: <b>${g}</b></div><div style="font-size:15px;font-weight:700">${L.rtl?'Tulis dari <b>kanan ke kiri</b>. Mula dari nombor <b>1</b>, ikut anak panah ⬅️. Titik ditulis kemudian.':'Mula dari nombor <b>1</b>, ikut arah anak panah ➡️'}</div><canvas id="cv" width="560" height="320"></canvas><div class="row"><button class="btn y" id="an">▶️ Tengok cara</button><button class="btn w" id="cl">🧽 Padam</button><button class="btn b" id="rd">🔊 Sebut</button><button class="btn g" id="nx">Siap ➡️</button></div></div>`;
+const GP={
+ 'garis lurus':(w,h)=>[[w*.1,h/2],[w*.9,h/2]],
+ 'garis tegak':(w,h)=>[[w/2,h*.1],[w/2,h*.9]],
+ 'garis condong':(w,h)=>[[w*.15,h*.85],[w*.85,h*.15]],
+ 'zigzag':(w,h)=>{const o=[[w*.08,h*.7]];for(let i=1;i<=6;i++)o.push([w*(.08+i*.14),h*(i%2?.3:.7)]);return o},
+ 'melengkung':(w,h)=>{const o=[];for(let x=0;x<=1.001;x+=.02)o.push([w*(.08+.84*x),h*(.5+.25*Math.sin(x*Math.PI*4))]);return o},
+ 'bulatan':(w,h)=>{const o=[],r=Math.min(w,h)*.36;for(let t=-90;t<=270;t+=6)o.push([w/2+r*Math.cos(t*Math.PI/180),h/2+r*Math.sin(t*Math.PI/180)]);return o},
+ 'gelung':(w,h)=>{const o=[];for(let t=0;t<=Math.PI*6;t+=.1)o.push([w*(.1+t/(Math.PI*6)*.8)+Math.cos(t)*18,h/2+Math.sin(t)*h*.2]);return o},
+ 'segi empat':(w,h)=>[[w*.25,h*.2],[w*.75,h*.2],[w*.75,h*.8],[w*.25,h*.8],[w*.25,h*.2]],
+ 'segi tiga':(w,h)=>[[w/2,h*.15],[w*.8,h*.8],[w*.2,h*.8],[w/2,h*.15]]};
+R.trace=(tp,root)=>{const L=tp.learn;const items=typeof L.items==='function'?L.items():L.items;let k=0,done=0;const nameOf=g=>(L.nm&&L.nm[g])||g;
+  function show(){let AI=null;const g=items[k];root.innerHTML=`<div class="sec" style="text-align:center"><div class="chip">${k+1}/${items.length}</div><div class="q">Surih: <b>${g}</b></div><div style="font-size:15px;font-weight:700">${L.rtl?'Tulis dari <b>kanan ke kiri</b>. Mula dari nombor <b>1</b>, ikut anak panah ⬅️. Titik ditulis kemudian.':'Mula dari nombor <b>1</b>, ikut arah anak panah ➡️'}</div><canvas id="cv" width="560" height="320"></canvas><div class="row"><button class="btn y" id="an">▶️ Tengok cara</button><button class="btn w" id="cl">🧽 Padam</button><button class="btn b" id="rd">🔊 Sebut</button><button class="btn g" id="nx">Siap ➡️</button></div></div>`;
     const cv=$('#cv',root),c=cv.getContext('2d');
     const bg=()=>{c.clearRect(0,0,560,320);c.lineCap='round';c.lineJoin='round';c.setLineDash([]);
       if(typeof GL!=='undefined'&&GL[g]){drawGlyphGuide(c,g,560,320)}
-      else if(GUIDE[g]){c.save();c.setLineDash([14,14]);c.strokeStyle='#b9c4ff';c.lineWidth=10;const lg=[];const pr=new Proxy(c,{get(t,p){const f=t[p];if(typeof f!=='function')return f;return(...a)=>{lg.push([p,a]);return f.apply(t,a)}}});c.beginPath();GUIDE[g](pr,560,320);c.stroke();c.restore();try{const m=lg.find(x=>x[0]==='moveTo');if(m){const nx=lg.find((x,i)=>i>lg.indexOf(m)&&/lineTo|quadraticCurveTo|bezierCurveTo|arc/.test(x[0]));let sx=m[1][0],sy=m[1][1],ex=sx+30,ey=sy;if(nx){const a=nx[1];if(nx[0]==='lineTo'){ex=a[0];ey=a[1]}else if(nx[0]==='quadraticCurveTo'||nx[0]==='bezierCurveTo'){ex=a[0];ey=a[1]}}const an=Math.atan2(ey-sy,ex-sx);c.save();c.translate(sx+Math.cos(an)*38,sy+Math.sin(an)*38);c.rotate(an);c.fillStyle='#ff2e93';c.beginPath();c.moveTo(14,0);c.lineTo(-8,-11);c.lineTo(-8,11);c.closePath();c.fill();c.restore();badge(c,sx,sy,1,'#ff2e93')}}catch(e){}}
+      else if(GP[g]){const pts=GP[g](560,320);c.save();c.setLineDash([14,14]);c.strokeStyle='#b9c4ff';c.lineWidth=10;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke();c.restore();arrowAt(c,pts,'#ff2e93');const q=pts.slice(Math.floor(pts.length*.55));if(q.length>2)arrowAt(c,q,'#ff2e93');badge(c,pts[0][0],pts[0][1],1,'#ff2e93');AI={strokes:[pts],dots:[]}}
       else if(L.rtl){AI=arabicGuide(c,g,560,320)}
       else{c.font='bold 260px "Comic Sans MS","Trebuchet MS",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#e6ecff';c.fillText(g,280,170);c.setLineDash([10,10]);c.strokeStyle='#9fb0ff';c.lineWidth=3;c.strokeText(g,280,170);c.setLineDash([])}};
     bg();if(L.rtl&&document.fonts&&document.fonts.load)document.fonts.load('250px AMIRI','ابت').then(()=>bg());let dr=false;const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*560/r.width,(e.clientY-r.top)*320/r.height]};
     cv.onpointerdown=e=>{dr=true;cv.setPointerCapture(e.pointerId);const[x,y]=pos(e);c.beginPath();c.strokeStyle='#ff7a59';c.lineWidth=14;c.moveTo(x,y);c.lineTo(x+.1,y+.1);c.stroke()};
     cv.onpointermove=e=>{if(!dr)return;const[x,y]=pos(e);c.lineTo(x,y);c.stroke()};cv.onpointerup=()=>dr=false;
-    $('#cl',root).onclick=bg;$('#an',root).onclick=()=>{if(typeof GL!=='undefined'&&GL[g])animGlyph(c,g,560,320,bg);else if(L.rtl&&AI)animArabic(c,AI,560,320,bg);else{bg();say('Ikut anak panah dari nombor satu','ms')}};$('#rd',root).onclick=()=>say(nameOf(g),L.lang||'ms');
+    $('#cl',root).onclick=bg;$('#an',root).onclick=()=>{if(typeof GL!=='undefined'&&GL[g])animGlyph(c,g,560,320,bg);else if((L.rtl||GP[g])&&AI)animArabic(c,AI,560,320,bg);else{bg();say('Ikut anak panah dari nombor satu','ms')}};$('#rd',root).onclick=()=>say(nameOf(g),L.lang||'ms');
     $('#nx',root).onclick=()=>{sfx.ok();done++;addStars(1);say('Bagus!','ms');k++;if(k<items.length)show();else{rec(tp.id,done,done);sfx.win();confetti();root.innerHTML=`<div class="sec" style="text-align:center"><div class="big">✏️</div><h2>Tulisan awak cantik!</h2><button class="btn g" id="d">✅ Selesai</button></div>`;$('#d').onclick=()=>nav('#/b/'+tp.b)}};
     if(L.say!==false||L.nm)say(nameOf(g),L.lang||'ms');setTimeout(()=>{const a=$('#an',root);if(a&&a.isConnected&&!dr)a.onclick()},500)}
   show()};
