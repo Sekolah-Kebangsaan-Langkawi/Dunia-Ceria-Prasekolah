@@ -135,7 +135,16 @@ const KEY='pra_kp26_v1';
 const S={d:{avatar:'🦌',stars:0,prog:{},badges:[],weather:{},gallery:[],read:{},settings:{voice:true,music:true,rate:0.85}}};
 try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x){S.d=Object.assign(S.d,x);S.d.settings=Object.assign({voice:true,music:true,rate:0.85},x.settings||{})}}catch(e){}
 if(!S.d.settings.mset){S.d.settings.music=true;S.d.settings.mset=1}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S.d))}catch(e){}}
+/* simpanan berganda: localStorage + salinan IndexedDB (dipulihkan jika localStorage dipadam) */
+const BAK={db:null,t:0,open(){return new Promise(r=>{try{const q=indexedDB.open('pra_bak_v1',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})},
+ async put(txt){try{this.db=this.db||await this.open();if(!this.db)return;const tx=this.db.transaction('k','readwrite');tx.objectStore('k').put(txt,'state')}catch(e){}},
+ async get(){try{this.db=this.db||await this.open();if(!this.db)return null;return await new Promise(r=>{const q=this.db.transaction('k').objectStore('k').get('state');q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}catch(e){return null}}};
+function save(now){S.d.ts=Date.now();let txt='';try{txt=JSON.stringify(S.d);localStorage.setItem(KEY,txt)}catch(e){}
+ clearTimeout(BAK.t);const go=()=>BAK.put(txt||JSON.stringify(S.d));if(now)go();else BAK.t=setTimeout(go,800)}
+['pagehide','visibilitychange','beforeunload'].forEach(ev=>addEventListener(ev,()=>{if(ev!=='visibilitychange'||document.visibilityState==='hidden')save(true)}));
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+(async()=>{const raw=localStorage.getItem(KEY);const bk=await BAK.get();if(!bk)return;let b=null;try{b=JSON.parse(bk)}catch(e){}if(!b)return;let l=null;try{l=raw&&JSON.parse(raw)}catch(e){}
+ if(!l||((b.ts||0)>(l.ts||0)&&(b.stars||0)>(l.stars||0))){S.d=Object.assign(S.d,b);S.d.settings=Object.assign({voice:true,music:true,rate:0.85},b.settings||{});try{localStorage.setItem(KEY,JSON.stringify(S.d))}catch(e){}try{window.dispatchEvent(new Event('hashchange'))}catch(e){}}})();
 /* ---- suara ---- */
 let VO=[];function loadV(){try{VO=speechSynthesis.getVoices()}catch(e){}}
 try{loadV();speechSynthesis.onvoiceschanged=loadV}catch(e){}
@@ -296,8 +305,8 @@ R.cards=(tp,root)=>{const L=tp.learn;const lang=L.lang||tp.lang||'ms';
   $$('.card',root).forEach(b=>b.onclick=()=>{const c=L.cards[+b.dataset.i];b.classList.add('on');setTimeout(()=>b.classList.remove('on'),500);sfx.tap();if(c.say!==false)say(c.say||c.t.replace(/<[^>]+>/g,''),c.lang||lang)});
   seen(tp.id)};
 /* ---- Cerita (story) ---- */
-R.story=(tp,root)=>{const L=tp.learn;const lang=L.lang||tp.lang||'ms';let pg=0;
-  function show(){const p=L.pages[pg];const words=p.t.split(/\s+/);
+R.story=(tp,root)=>{const L=tp.learn;const lang=L.lang||tp.lang||'ms';S.d.pos=S.d.pos||{};let pg=Math.min(S.d.pos[tp.id]||0,L.pages.length-1);
+  function show(){const p=L.pages[pg];const words=p.t.split(/\s+/);S.d.pos[tp.id]=pg>=L.pages.length-1?0:pg;save();
     root.innerHTML=`<div class="sec"><div class="chip">${L.title} — ${pg+1}/${L.pages.length}</div><div class="story-pic">${p.e}</div><div class="story-txt" id="tx">${words.map((w,i)=>`<span class="word" data-i="${i}">${w}</span>`).join(' ')}</div><div class="row"><button class="btn w" id="pv" ${pg?'':'disabled style="opacity:.4"'}>⬅️</button><button class="btn b" id="rd">🔊 Baca</button><button class="btn" id="nx">${pg<L.pages.length-1?'➡️':'✅ Tamat'}</button></div></div>`;
     const ws=$$('.word',root);let hl=0;
     const play=()=>{hush();ws.forEach(w=>w.classList.remove('hl'));const per=Math.max(260,(1000*(1.1-S.d.settings.rate*.4)));say(p.t,lang);let k=0;ws[0].classList.add('hl');_tmr=setInterval(()=>{ws[k]&&ws[k].classList.remove('hl');k++;if(k>=ws.length){clearInterval(_tmr);return}ws[k].classList.add('hl')},per*0.62*(lang==='en'?1:1))};
@@ -937,7 +946,11 @@ function analisis(){setTitle('Analisis Saya');const app=$('#app');const all=T.le
  <div class="sec"><h3>Bidang pembelajaran</h3>${BID.map(b=>{const s=bStat(b);const[tp,txt]=tpLabel(s.avg,s.d);return`<div class="bar"><b>${b.icon} ${b.name}</b><div class="prog"><i style="width:${s.cov}%;background:${b.color}"></i></div><span style="min-width:120px;font-size:13px">${s.d}/${s.n} topik · ${tp}</span></div>`}).join('')}</div>
  <div class="sec"><h3>Anggaran Tahap Penguasaan</h3><table class="tbl"><tr><th>Bidang</th><th>Purata skor</th><th>Anggaran</th></tr>${BID.map(b=>{const s=bStat(b);const[tp,txt]=tpLabel(s.avg,s.d);return`<tr><td>${b.icon} ${b.name}</td><td>${s.d?s.avg+'%':'—'}</td><td>${tp} · ${txt}</td></tr>`}).join('')}</table><div class="note">Ini hanya anggaran daripada permainan dalam laman ini. Penilaian rasmi dilakukan oleh guru melalui pemerhatian, dan tidak digunakan untuk membandingkan murid.</div></div>
  <div class="sec"><h3>Boleh diulang lagi 💪</h3>${weak.length?weak.map(t=>`<button class="btn w" data-go="#/t/${t.id}">${t.i} ${t.t}</button>`).join(' '):'<p>Belum ada topik yang perlu diulang. Teruskan bermain!</p>'}</div>
+ <div class="sec noprint"><h3>💾 Simpanan kemajuan</h3><p>Bintang, pingat dan analisis disimpan automatik pada peranti ini dan akan kekal walaupun murid keluar atau menutup pelayar. Untuk tukar telefon atau pelayar, simpan salinan fail dan pulihkannya di sana.</p><div class="row"><button class="btn b" id="ex">💾 Simpan salinan (fail)</button><button class="btn p" id="im">📂 Pulihkan daripada fail</button><input type="file" id="imf" accept=".json,application/json" style="display:none"></div><div id="svm" style="font-size:13px;margin-top:6px"></div></div>
  <div class="row noprint"><button class="btn b" onclick="print()">🖨️ Cetak</button><button class="btn w" id="rs">🗑️ Padam data peranti ini</button></div>`;
+ $('#svm').textContent=S.d.ts?'Terakhir disimpan: '+new Date(S.d.ts).toLocaleString('ms-MY'):'';
+ $('#ex').onclick=()=>{save(true);const bl=new Blob([JSON.stringify({app:'dunia-ceria-prasekolah',v:1,data:S.d})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='kemajuan-prasekolah-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
+ $('#im').onclick=()=>$('#imf').click();$('#imf').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);const d=j.data||j;if(typeof d.stars!=='number'||!d.prog)throw 0;S.d=Object.assign(S.d,d);S.d.settings=Object.assign({voice:true,music:true,rate:0.85},d.settings||{});save(true);analisis();$('#starN').textContent=S.d.stars;toastMsg('Kemajuan dipulihkan ✔')}catch(x){alert('Fail ini bukan salinan kemajuan yang sah.')}};r.readAsText(f)};
  bindGo(app);$('#rs').onclick=()=>{if(confirm('Padam semua bintang dan kemajuan pada peranti ini?')){localStorage.removeItem(KEY);S.d.stars=0;S.d.prog={};S.d.badges=[];S.d.gallery=[];S.d.read={};S.d.weather={};S.d.last=null;save();analisis();$('#starN').textContent=0}}}
 function ibu(){setTitle('Ibu Bapa & Guru');const app=$('#app');
  app.innerHTML=`${backBtn('#/','Laman Utama')}<h2>👨‍👩‍👧 Ibu Bapa & Guru</h2><div class="sec"><p>Laman ini menyokong Kurikulum Prasekolah (KP2027, berdasarkan dokumen Kurikulum Prasekolah 2026) dengan pendekatan belajar sambil bermain. Setiap topik mengandungi kod standard DSKP untuk rujukan guru.</p><div class="note">🔒 Kemajuan disimpan pada peranti ini sahaja. Tiada nama atau data peribadi diminta. Penilaian rasmi (Tahap Penguasaan) ialah tanggungjawab guru melalui pemerhatian. Bahan Al-Quran, doa dan Jawi hendaklah disemak oleh guru Pendidikan Islam. Topik sensitif (sentuhan selamat) perlu dibimbing guru mengikut modul KPM.</div></div>
